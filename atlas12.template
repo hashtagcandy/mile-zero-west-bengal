@@ -1,0 +1,38 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Mile Zero • Landmark atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3ea;color:#112f31;font:15px system-ui}header{background:#103638;color:white;padding:22px 4vw}h1{font:35px Georgia;margin:6px 0}small,b{letter-spacing:1px;font-size:12px}small{color:#eeb872}main{padding:18px 4vw}nav{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 16px}input,select,button{font:inherit;padding:10px;border:1px solid #b1bdb7;border-radius:5px;background:white;color:inherit;max-width:100%}button{cursor:pointer}input{flex:1;min-width:135px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}canvas{width:100%;aspect-ratio:1.08;background:#102f32;border-radius:10px;cursor:crosshair}#list{height:55vh;overflow:auto}#list button{display:block;text-align:left;width:100%;border:0;border-bottom:1px solid #cad0c9;border-radius:0;padding:12px;background:transparent}#list button:hover,#list button.on{background:#d8e6db}section{padding:16px 0}#detail{background:#fff;padding:18px;border-left:4px solid #d59647;margin-top:10px}h2{font:25px Georgia;margin:0 0 7px}p{line-height:1.55;margin:6px 0}a{color:#13675e}footer{font-size:13px;color:#466562;margin-top:18px} @media(max-width:850px){.grid{display:block}#list{height:40vh}}
+</style>
+<header><small>MILE ZERO &nbsp; / &nbsp; WEST BENGAL & BEYOND &nbsp; / &nbsp; 1.2</small><h1>Landmark atlas</h1>Six installed map packs · Field guide for building the scenery</header>
+<main><nav><input id=q placeholder="Search place or nearby town" aria-label=Search><select id=zone aria-label=Sector><option value="">All map sectors</option></select><select id=group aria-label=Category><option value="">All categories</option></select><select id=rank aria-label=Priority><option value="01">First build list</option><option value="">All candidates</option><option value="Prototype">Model prototypes</option><option value="02">Second review</option><option value="03">Local detail</option></select><button id=reset>Reset</button></nav>
+<div class=grid><div><canvas id=map width=1080 height=1000></canvas>
+<p>● Gold for review &nbsp; ● Mint for prototypes &nbsp; ◉ White for selection</p><div id=detail></div></div><div><b id=count></b><section id=list></section></div></div>
+<footer>Click a dot or choose a place. Coverage shading follows the installed pack manifests. This is a location diagram, without road or administrative boundaries. Nearest town is approximate. Pins and clipped areas need field checks. Multiple records may refer to one site. Source data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> under ODbL via EarthNG.</footer></main>
+<script>
+const [data,cov,zones]=/*DATA*/;
+const el=id=>document.getElementById(id),[q,zone,group,rank,canvas,list,detail]=['q','zone','group','rank','map','list','detail'].map(el),ctx=canvas.getContext('2d');
+for(let [key,label] of Object.entries(zones))zone.add(new Option(label,key));
+for(let g of [...new Set(data.map(r=>r[2]))].sort())group.add(new Option(g,g));
+let rows=[],active,pts=[],page;
+const txt=(tag,v,parent)=>{let e=document.createElement(tag);e.textContent=v;parent.append(e);return e};
+function draw(){
+ let boxes=zone.value?cov[zone.value]:Object.values(cov).flat();
+ let x0=Math.min(...boxes.map(b=>b[0])),y0=Math.min(...boxes.map(b=>b[1])),x1=Math.max(...boxes.map(b=>b[2])),y1=Math.max(...boxes.map(b=>b[3]));
+ let s=Math.min(990/(x1-x0)/.925,895/(y1-y0)),X=x=>540+(x-(x0+x1)/2)*.925*s,Y=y=>500-(y-(y0+y1)/2)*s;
+ ctx.clearRect(0,0,1080,1000);ctx.fillStyle='#204c4c';for(let [a,b,c,d] of boxes)ctx.fillRect(X(a),Y(d),X(c)-X(a),Y(b)-Y(d)+.6);
+ ctx.font='23px system-ui';ctx.fillStyle='#bdd4ce';ctx.fillText('N ↑',25,40);
+ pts=rows.map(r=>[X(r[6]),Y(r[5]),r]);
+ function dot(x,y,c,r){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+ for(let [x,y,r] of pts)dot(x,y,r[7]=='Prototype'?'#5cf4b9':'#efb464',rows.length>350?3:7);
+ if(active){let x=X(active[6]),y=Y(active[5]);dot(x,y,'white',13);dot(x,y,'#103638',6);ctx.fillStyle='white';ctx.textAlign=x>540?'right':'left';ctx.fillText(active[1],x+(x>540?-16:16),y-18,430);ctx.textAlign='left'}
+}
+function select(r){active=r;detail.replaceChildren();draw();if(!r){detail.textContent='No matches. Try All candidates.';return}
+ txt('b',r[2].toUpperCase()+'  /  '+r[7].toUpperCase(),detail);txt('h2',r[1],detail);txt('p',r[8],detail);txt('p',r[4]+' · '+r[9]+' · '+r[11],detail);
+ let a=txt('a',r[5]+'°, '+r[6]+'° ↗',detail);a.href='https://www.openstreetmap.org/?mlat='+r[5]+'&mlon='+r[6]+'#map=17/'+r[5]+'/'+r[6];a.target='_blank';
+ for(let b of list.children)b.classList.toggle('on',b.row===r)}
+function more(){for(let r of rows.slice(page,page+100)){let b=txt('button',r[1],list);b.row=r;txt('p',r[2]+' · near '+r[3]+' · '+r[7],b);b.onclick=()=>select(r)}page+=100;if(page<rows.length){let b=txt('button','Load more',list);b.onclick=()=>{b.remove();more()}}}
+function update(){rows=data.filter(r=>(!rank.value||rank.value==r[0]||rank.value==r[7])&&(!zone.value||zone.value==r[12])&&(!group.value||r[2]==group.value)&&[r[1],r[3],r[2],r[8]].join(' ').toLowerCase().includes(q.value.trim().toLowerCase()));el('count').textContent=rows.length+' MATCHES   /   '+data.length+' CANDIDATES';list.replaceChildren();list.scrollTop=page=0;more();select(rows.find(r=>r[1]=='Victoria Memorial')||rows[0])}
+canvas.onclick=e=>{let z=canvas.getBoundingClientRect(),x=e.offsetX*1080/z.width,y=e.offsetY*1000/z.height,d=35,r;for(let [a,b,t] of pts){let v=Math.hypot(a-x,b-y);if(v<d){d=v;r=t}}if(r)select(r)};
+for(let node of [q,zone,group,rank])node.oninput=update;
+el('reset').onclick=()=>{zone.value=group.value=q.value='';rank.value='01';update()};update()
+</script>

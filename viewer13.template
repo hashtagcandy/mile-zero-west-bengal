@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Victoria Memorial • Mile Zero</title>
+<style>
+body{margin:0;background:linear-gradient(#b8d6e1,#fbefda 80%);color:#183635;font:15px system-ui}canvas{width:100vw;height:100vh;display:block;touch-action:none;cursor:grab}header,footer{position:fixed;left:4vw}header{top:5vh;pointer-events:none}footer{bottom:4vh}b{letter-spacing:.17em;font-size:11px}h1{font:clamp(24px,4vw,48px) Georgia;margin:6px 0}button{padding:10px 16px;background:#123c3c;color:white;border:0;border-radius:5px;cursor:pointer}p{margin:6px 0;font-size:13px}
+</style><canvas></canvas><header><b>MILE ZERO &nbsp; / &nbsp; 1.3</b><h1>Victoria Memorial</h1>New geometry only · Kolkata</header><footer><button id="front">North façade</button> <button id="garden">Garden layout</button><p>Drag to rotate · Scroll to zoom · Double-click to reset</p></footer>
+<script>
+const faces=/*mesh*/,c=document.querySelector('canvas'),gl=c.getContext('webgl',{antialias:true,alpha:true});
+const prog=gl.createProgram(),buf=[];
+function shader(k,src){let s=gl.createShader(k);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(prog,s)}
+shader(gl.VERTEX_SHADER,'attribute vec3 pos,col;varying vec3 tint;uniform vec4 rot;uniform vec3 scale;void main(){vec3 p=pos-vec3(0.,0.,scale.z);float y=dot(p.xy,rot.yx);gl_Position=vec4(dot(p.xy,vec2(-rot.x,rot.y))*scale.x,(p.z*rot.z-y*rot.w)*scale.y,-(y*rot.z+p.z*rot.w)/400.,1.);tint=col;}');
+shader(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 tint;void main(){gl_FragColor=vec4(tint,1.);}');
+gl.linkProgram(prog);gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
+const colors='23272B FAE5B7 266D77 AF432C E5A425 78543D B4AAA0 305D43 8B9951 C3BB7C 4F5147 2979B9 B77A4F 8AB5AF F2F1DD 3C4957'.split(' ').map(s=>s.match(/../g).map(v=>parseInt(v,16)/255));
+for(let [k,a,...ps] of faces)for(let i=1;i<ps.length;i++){
+let b=ps[i-1],d=ps[i],u=b.map((v,j)=>v-a[j]),w=d.map((v,j)=>v-a[j]),[x,y,z]=u.map((v,j)=>u[(j+1)%3]*w[(j+2)%3]-u[(j+2)%3]*w[(j+1)%3]),n=Math.hypot(x,y,z);if(!n)continue;
+let tint=colors[k].map(v=>v*(.69+.33*Math.max(0,(x*.54+y*.33+z*.77)/n)));
+for(let p of [a,b,d])buf.push(...p,...tint)}
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(buf),gl.STATIC_DRAW);
+for(let [name,offset] of [['pos',0],['col',12]]){let l=gl.getAttribLocation(prog,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,offset)}
+let az,el,zoom,Z;
+function draw(){
+let s=Math.min(c.width/150,c.height/125)*zoom*2;
+gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform4f(gl.getUniformLocation(prog,'rot'),Math.cos(az),Math.sin(az),Math.cos(el),Math.sin(el));gl.uniform3f(gl.getUniformLocation(prog,'scale'),s/c.width,s/c.height,Z);gl.drawArrays(gl.TRIANGLES,0,buf.length/6)}
+function reset(){az=.53;el=.31;zoom=1;Z=26;draw()}
+window.onresize=()=>{c.width=innerWidth*devicePixelRatio;c.height=innerHeight*devicePixelRatio;gl.viewport(0,0,c.width,c.height);reset()};window.onresize();
+c.onpointerdown=e=>c.setPointerCapture(e.pointerId);c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId)){az+=e.movementX*.009;el=Math.max(.02,Math.min(1.57,el+e.movementY*.008));draw()}};
+c.onwheel=e=>{zoom=Math.min(5,Math.max(.16,zoom*Math.exp(-e.deltaY*.001)));draw()};c.ondblclick=reset;
+document.querySelector('#front').onclick=()=>{az=.175;el=.09;zoom=1.12;Z=29;draw()};
+document.querySelector('#garden').onclick=()=>{az=.175;el=1.49;zoom=.28;Z=0;draw()};
+</script>

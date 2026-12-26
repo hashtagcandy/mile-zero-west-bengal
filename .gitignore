@@ -1,0 +1,15 @@
+# Deny generated assets, map data and private local files by default.
+/*
+!/*.py
+!/*.lua
+!/*.ps1
+!/*.template
+!/*.md
+!/requirements.txt
+!/LICENSE
+!/.gitignore
+!/.gitattributes
+!/Victoria13.png
+!/.github/
+!/.github/**
+/motion11.lua
